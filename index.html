@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070b18">
+  <title>Tic-Tac-Toe Pro | YashByte</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+    :root {
+      --bg:#070b18; --panel:rgba(15,23,48,.82); --cyan:#36e8ff;
+      --purple:#a78bfa; --text:#eef7ff; --muted:#91a2bd;
+      --line:rgba(104,221,255,.2); --glow:0 0 24px rgba(54,232,255,.2);
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; color:var(--text); font-family:Inter,Arial,sans-serif;
+      background:radial-gradient(ellipse at 50% 0%,#14264a 0%,#0a1022 42%,var(--bg) 78%);
+      display:flex; justify-content:center; align-items:center; padding:24px 14px;
+    }
+    body::before {
+      content:""; position:fixed; inset:0; pointer-events:none; opacity:.18;
+      background-image:linear-gradient(rgba(54,232,255,.08) 1px,transparent 1px),
+                       linear-gradient(90deg,rgba(54,232,255,.08) 1px,transparent 1px);
+      background-size:42px 42px; mask-image:linear-gradient(to bottom,black,transparent 85%);
+    }
+    .app { width:min(100%,560px); position:relative; }
+    .topline { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+    .brand { font:700 13px Orbitron,sans-serif; letter-spacing:2px; color:var(--cyan); }
+    .status-pill { border:1px solid var(--line); color:var(--muted); border-radius:99px; padding:7px 11px; font-size:11px; letter-spacing:1px; }
+    header { text-align:center; margin:10px 0 22px; }
+    h1 { margin:0; font:800 clamp(27px,7vw,42px) Orbitron,sans-serif; letter-spacing:1px; }
+    h1 span { color:var(--cyan); text-shadow:0 0 18px rgba(54,232,255,.5); }
+    .subtitle { color:var(--muted); font-size:13px; margin:10px 0 0; letter-spacing:1.5px; }
+    .panel {
+      background:var(--panel); border:1px solid var(--line); border-radius:22px;
+      padding:20px; box-shadow:var(--glow),0 20px 60px rgba(0,0,0,.28); backdrop-filter:blur(14px);
+    }
+    .mode-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:17px; }
+    button,select { font:600 13px Inter,sans-serif; }
+    .mode-btn,.action-btn {
+      border:1px solid var(--line); border-radius:12px; padding:12px 10px;
+      background:#101a33; color:var(--muted); cursor:pointer; transition:.2s;
+    }
+    .mode-btn.active { color:#06121a; background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 18px rgba(54,232,255,.25); }
+    .mode-btn:hover,.action-btn:hover { border-color:var(--cyan); color:var(--text); transform:translateY(-1px); }
+    .mode-btn.active:hover { color:#06121a; }
+    .difficulty-row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:17px; }
+    .difficulty-row label { color:var(--muted); font-size:12px; }
+    select { color:var(--text); background:#101a33; border:1px solid var(--line); border-radius:10px; padding:9px 12px; outline:none; }
+    .scoreboard { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-bottom:18px; }
+    .score { text-align:center; border:1px solid var(--line); background:rgba(7,14,31,.72); border-radius:14px; padding:12px 6px; }
+    .score .who { color:var(--muted); font-size:10px; letter-spacing:1.2px; text-transform:uppercase; }
+    .score .num { font:700 24px Orbitron,sans-serif; margin-top:6px; }
+    .score.x .num { color:var(--cyan); } .score.o .num { color:var(--purple); }
+    .turn { min-height:24px; text-align:center; color:var(--cyan); font:600 13px Orbitron,sans-serif; letter-spacing:1px; margin:3px 0 14px; }
+    .board { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:min(100%,390px); margin:0 auto; }
+    .cell {
+      aspect-ratio:1; border:1px solid rgba(104,221,255,.25); border-radius:16px;
+      background:linear-gradient(145deg,rgba(22,38,70,.95),rgba(8,16,35,.95));
+      color:var(--text); font:800 clamp(42px,12vw,64px) Orbitron,sans-serif;
+      cursor:pointer; display:grid; place-items:center; transition:transform .16s,border-color .16s,background .16s;
+      box-shadow:inset 0 0 18px rgba(54,232,255,.035);
+    }
+    .cell:hover:enabled { border-color:var(--cyan); transform:scale(1.025); background:#142647; }
+    .cell:disabled { cursor:default; }
+    .cell.x { color:var(--cyan); text-shadow:0 0 18px rgba(54,232,255,.55); }
+    .cell.o { color:var(--purple); text-shadow:0 0 18px rgba(167,139,250,.55); }
+    .cell.win { background:rgba(54,232,255,.14); border-color:var(--cyan); box-shadow:0 0 22px rgba(54,232,255,.2),inset 0 0 20px rgba(54,232,255,.12); }
+    .controls { display:flex; gap:10px; margin-top:18px; }
+    .action-btn { flex:1; color:var(--text); }
+    .action-btn.primary { background:linear-gradient(100deg,#0c9eb8,#4775d9); border:0; color:white; }
+    .hint { text-align:center; color:var(--muted); font-size:11px; margin:16px 0 0; line-height:1.6; }
+    footer { text-align:center; color:#64748b; font-size:10px; letter-spacing:1.5px; margin-top:18px; }
+    @media(max-width:420px) { .panel{padding:15px}.board{gap:7px}.cell{border-radius:12px}.score{padding:10px 4px} }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topline"><div class="brand">YASHBYTE // ARCADE</div><div class="status-pill">● SYSTEM ONLINE</div></div>
+    <header>
+      <h1>TIC-TAC-TOE <span>PRO</span></h1>
+      <p class="subtitle">THINK FAST. PLAY SMART. WIN THE GRID.</p>
+    </header>
+    <section class="panel">
+      <div class="mode-row">
+        <button class="mode-btn active" id="cpuMode">🤖 VS COMPUTER</button>
+        <button class="mode-btn" id="twoMode">👥 TWO PLAYERS</button>
+      </div>
+      <div class="difficulty-row" id="difficultyRow">
+        <label for="difficulty">AI DIFFICULTY</label>
+        <select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+      </div>
+      <div class="scoreboard">
+        <div class="score x"><div class="who" id="xLabel">Player X</div><div class="num" id="xScore">0</div></div>
+        <div class="score"><div class="who">Draws</div><div class="num" id="drawScore">0</div></div>
+        <div class="score o"><div class="who" id="oLabel">Computer O</div><div class="num" id="oScore">0</div></div>
+      </div>
+      <div class="turn" id="turnText" aria-live="polite">PLAYER X — YOUR TURN</div>
+      <div class="board" id="board" aria-label="Tic tac toe board">
+        <button class="cell" data-i="0" aria-label="Top left"></button>
+        <button class="cell" data-i="1" aria-label="Top middle"></button>
+        <button class="cell" data-i="2" aria-label="Top right"></button>
+        <button class="cell" data-i="3" aria-label="Middle left"></button>
+        <button class="cell" data-i="4" aria-label="Center"></button>
+        <button class="cell" data-i="5" aria-label="Middle right"></button>
+        <button class="cell" data-i="6" aria-label="Bottom left"></button>
+        <button class="cell" data-i="7" aria-label="Bottom middle"></button>
+        <button class="cell" data-i="8" aria-label="Bottom right"></button>
+      </div>
+      <div class="controls">
+        <button class="action-btn primary" id="newGame">↻ NEW ROUND</button>
+        <button class="action-btn" id="resetScores">RESET SCORES</button>
+      </div>
+      <p class="hint">Choose a mode, then tap a square to place your mark.<br>First to connect 3 marks in a row wins.</p>
+    </section>
+    <footer>BUILT WITH HTML • CSS • JAVASCRIPT &nbsp;|&nbsp; YASHBYTE</footer>
+  </main>
+<script>
+(() => {
+  const cells = [...document.querySelectorAll('.cell')];
+  const cpuMode = document.getElementById('cpuMode');
+  const twoMode = document.getElementById('twoMode');
+  const difficulty = document.getElementById('difficulty');
+  const difficultyRow = document.getElementById('difficultyRow');
+  const turnText = document.getElementById('turnText');
+  const xLabel = document.getElementById('xLabel');
+  const oLabel = document.getElementById('oLabel');
+  const xScore = document.getElementById('xScore');
+  const oScore = document.getElementById('oScore');
+  const drawScore = document.getElementById('drawScore');
+  const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let board = Array(9).fill('');
+  let current = 'X', mode = 'cpu', finished = false, scores = {X:0,O:0,D:0};
+
+  function winner(state) {
+    for (const line of wins) {
+      const [a,b,c] = line;
+      if (state[a] && state[a] === state[b] && state[a] === state[c]) return {mark:state[a],line};
+    }
+    return state.every(Boolean) ? {mark:'D',line:[]} : null;
+  }
+  function updateTurn(message) {
+    turnText.textContent = message || (current === 'X' ? 'PLAYER X — YOUR TURN' : (mode === 'cpu' ? 'COMPUTER O — THINKING…' : 'PLAYER O — YOUR TURN'));
+    turnText.style.color = current === 'O' ? '#a78bfa' : '#36e8ff';
+  }
+  function render() {
+    cells.forEach((cell,i) => {
+      cell.textContent = board[i];
+      cell.className = 'cell' + (board[i] ? ' ' + board[i].toLowerCase() : '');
+      cell.disabled = finished || !!board[i] || (mode === 'cpu' && current === 'O');
+    });
+    xScore.textContent = scores.X; oScore.textContent = scores.O; drawScore.textContent = scores.D;
+  }
+  function endRound(result) {
+    finished = true;
+    if (result.mark === 'D') { scores.D++; updateTurn('GRID LOCKED — IT’S A DRAW'); }
+    else {
+      scores[result.mark]++;
+      updateTurn(result.mark === 'X' ? 'PLAYER X WINS! ✦' : (mode === 'cpu' ? 'COMPUTER WINS!' : 'PLAYER O WINS! ✦'));
+      result.line.forEach(i => cells[i].classList.add('win'));
+    }
+    render();
+  }
+  function place(i) {
+    if (finished || board[i] || (mode === 'cpu' && current === 'O')) return;
+    board[i] = current;
+    const result = winner(board);
+    if (result) { render(); endRound(result); return; }
+    current = current === 'X' ? 'O' : 'X';
+    render(); updateTurn();
+    if (mode === 'cpu' && current === 'O') setTimeout(computerMove, 420);
+  }
+  function available(state) { return state.map((v,i)=>v ? -1 : i).filter(i=>i!==-1); }
+  function minimax(state, isMax) {
+    const result = winner(state);
+    if (result) return result.mark === 'O' ? 10 : result.mark === 'X' ? -10 : 0;
+    if (isMax) {
+      let best = -Infinity;
+      for (const i of available(state)) { state[i]='O'; best=Math.max(best,minimax(state,false)); state[i]=''; }
+      return best;
+    } else {
+      let best = Infinity;
+      for (const i of available(state)) { state[i]='X'; best=Math.min(best,minimax(state,true)); state[i]=''; }
+      return best;
+    }
+  }
+  function bestMove() {
+    let best = -Infinity, move = -1;
+    for (const i of available(board)) {
+      board[i]='O'; const score=minimax(board,false); board[i]='';
+      if (score>best) { best=score; move=i; }
+    }
+    return move;
+  }
+  function computerMove() {
+    if (finished || mode !== 'cpu' || current !== 'O') return;
+    const empty = available(board);
+    let move;
+    if (difficulty.value === 'easy') move = empty[Math.floor(Math.random()*empty.length)];
+    else if (difficulty.value === 'medium' && Math.random() < 0.45) move = empty[Math.floor(Math.random()*empty.length)];
+    else move = bestMove();
+    if (move !== undefined && move >= 0) place(move);
+  }
+  function newRound() {
+    board = Array(9).fill(''); current='X'; finished=false; render(); updateTurn();
+  }
+  function setMode(next) {
+    mode=next;
+    cpuMode.classList.toggle('active',mode==='cpu');
+    twoMode.classList.toggle('active',mode==='two');
+    difficultyRow.style.display = mode==='cpu' ? 'flex' : 'none';
+    xLabel.textContent='Player X'; oLabel.textContent=mode==='cpu'?'Computer O':'Player O';
+    newRound();
+  }
+  cells.forEach(cell => cell.addEventListener('click',()=>place(Number(cell.dataset.i))));
+  cpuMode.addEventListener('click',()=>setMode('cpu'));
+  twoMode.addEventListener('click',()=>setMode('two'));
+  document.getElementById('newGame').addEventListener('click',newRound);
+  document.getElementById('resetScores').addEventListener('click',()=>{scores={X:0,O:0,D:0};newRound();});
+  render(); updateTurn();
+})();
+</script>
+</body>
+</html>
